@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skyline Estates | Premium Apartments Uganda</title>
+    
+    <!-- PWA Manifest (Data URI for single-file requirement) -->
+    <link rel="manifest" href='data:application/manifest+json,{"name":"Skyline Estates","short_name":"Skyline","start_url":".","display":"standalone","background_color":"#ffffff","theme_color":"#1e3a8a","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/602/602275.png","sizes":"512x512","type":"image/png"}]}'>
+    <meta name="theme-color" content="#1e3a8a">
+
+    <!-- Tailwind CSS for high-end styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Alpine.js for interactivity -->
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .gradient-overlay { background: linear-gradient(0deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 100%); }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900" x-data="apartmentApp()">
+
+    <!-- Header / Navigation -->
+    <header class="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="bg-blue-700 text-white p-2 rounded-lg">
+                    <i class="fa-solid fa-building-user text-xl"></i>
+                </div>
+                <h1 class="text-xl font-bold tracking-tight text-blue-900">SKYLINE <span class="text-blue-600 font-light italic">Estates</span></h1>
+            </div>
+            
+            <button @click="showInstallPrompt = true" class="hidden md:flex items-center gap-2 bg-blue-50 text-blue-700 px-4 py-2 rounded-full text-sm font-semibold hover:bg-blue-100 transition">
+                <i class="fa-solid fa-download"></i> Install App
+            </button>
+            
+            <a href="tel:+256700000000" class="md:hidden text-blue-700">
+                <i class="fa-solid fa-phone-volume text-xl"></i>
+            </a>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="relative h-[40vh] md:h-[50vh] overflow-hidden">
+        <img src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&q=80&w=1200" class="w-full h-full object-cover" alt="Luxury Apartment">
+        <div class="absolute inset-0 bg-blue-900/40 flex flex-col justify-center items-center text-center p-4">
+            <h2 class="text-3xl md:text-5xl font-bold text-white mb-4 drop-shadow-lg">Find Your Dream Home in Uganda</h2>
+            <p class="text-blue-50 text-lg md:text-xl max-w-2xl">Premium apartments in Kampala's most elite neighborhoods.</p>
+        </div>
+    </section>
+
+    <!-- Filters -->
+    <section class="max-w-7xl mx-auto px-4 -translate-y-10">
+        <div class="bg-white rounded-2xl shadow-xl p-6 grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Location</label>
+                <select x-model="filter.location" class="w-full p-2 border-b-2 border-slate-100 focus:border-blue-600 outline-none transition bg-transparent">
+                    <option value="">All Locations</option>
+                    <option value="Kololo">Kololo</option>
+                    <option value="Nakasero">Nakasero</option>
+                    <option value="Muyenga">Muyenga</option>
+                    <option value="Naguru">Naguru</option>
+                    <option value="Ntinda">Ntinda</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Bedrooms</label>
+                <select x-model="filter.bedrooms" class="w-full p-2 border-b-2 border-slate-100 focus:border-blue-600 outline-none transition bg-transparent">
+                    <option value="">Any Size</option>
+                    <option value="1">1 Bedroom</option>
+                    <option value="2">2 Bedrooms</option>
+                    <option value="3">3+ Bedrooms</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Max Price (UGX)</label>
+                <input type="number" x-model="filter.maxPrice" placeholder="e.g. 500,000,000" class="w-full p-2 border-b-2 border-slate-100 focus:border-blue-600 outline-none transition">
+            </div>
+            <div class="flex items-end">
+                <button @click="resetFilters()" class="w-full bg-slate-100 text-slate-600 font-semibold py-3 rounded-xl hover:bg-slate-200 transition">
+                    Clear Filters
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Listings Grid -->
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        <div class="flex justify-between items-center mb-8">
+            <h3 class="text-2xl font-bold text-slate-800">Featured Listings</h3>
+            <span class="text-slate-500 text-sm" x-text="`${filteredApartments.length} properties found`"></span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <template x-for="apt in filteredApartments" :key="apt.id">
+                <div class="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 group border border-slate-100">
+                    <!-- Image Wrapper -->
+                    <div class="relative h-64 overflow-hidden">
+                        <img :src="apt.image" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" :alt="apt.title">
+                        <div class="absolute top-4 left-4">
+                            <span class="bg-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg" x-text="apt.status"></span>
+                        </div>
+                        <div class="absolute bottom-0 left-0 right-0 p-4 gradient-overlay">
+                            <p class="text-white text-xl font-bold" x-text="formatCurrency(apt.price)"></p>
+                        </div>
+                    </div>
+
+                    <!-- Content -->
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-2">
+                            <h4 class="text-lg font-bold text-slate-800 line-clamp-1" x-text="apt.title"></h4>
+                        </div>
+                        <p class="text-slate-500 text-sm flex items-center gap-1 mb-4">
+                            <i class="fa-solid fa-location-dot text-red-500"></i> <span x-text="apt.location"></span>
+                        </p>
+
+                        <div class="flex items-center gap-4 py-4 border-y border-slate-50 mb-6">
+                            <div class="text-center flex-1 border-r border-slate-50">
+                                <p class="text-xs text-slate-400 font-medium">Beds</p>
+                                <p class="font-bold text-slate-700" x-text="apt.bedrooms"></p>
+                            </div>
+                            <div class="text-center flex-1 border-r border-slate-50">
+                                <p class="text-xs text-slate-400 font-medium">Baths</p>
+                                <p class="font-bold text-slate-700" x-text="apt.bathrooms"></p>
+                            </div>
+                            <div class="text-center flex-1">
+                                <p class="text-xs text-slate-400 font-medium">Sqft</p>
+                                <p class="font-bold text-slate-700" x-text="apt.size"></p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <button @click="openDetails(apt)" class="bg-slate-900 text-white py-3 rounded-xl font-semibold text-sm hover:bg-slate-800 transition">
+                                View Details
+                            </button>
+                            <a :href="'https://wa.me/256700000000?text=I am interested in ' + apt.title" target="_blank" class="bg-green-500 text-white py-3 rounded-xl font-semibold text-sm hover:bg-green-600 transition flex items-center justify-center gap-2">
+                                <i class="fa-brands fa-whatsapp text-lg"></i> Chat
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </main>
+
+    <!-- Property Details Modal -->
+    <div x-show="selectedApt" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/90 backdrop-blur-sm" x-transition.opacity>
+        <div class="bg-white w-full max-w-4xl max-h-[90vh] rounded-3xl overflow-hidden relative custom-scrollbar overflow-y-auto" @click.away="selectedApt = null">
+            <button @click="selectedApt = null" class="absolute top-4 right-4 z-10 bg-white/80 p-2 rounded-full hover:bg-white transition">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+
+            <div class="grid grid-cols-1 md:grid-cols-2">
+                <img :src="selectedApt?.image" class="h-64 md:h-full w-full object-cover">
+                <div class="p-8">
+                    <span class="text-blue-600 font-bold text-sm tracking-widest uppercase" x-text="selectedApt?.location"></span>
+                    <h2 class="text-3xl font-bold mt-2 mb-4" x-text="selectedApt?.title"></h2>
+                    <p class="text-2xl font-bold text-blue-700 mb-6" x-text="formatCurrency(selectedApt?.price || 0)"></p>
+                    
+                    <h5 class="font-bold mb-2">Description</h5>
+                    <p class="text-slate-600 text-sm leading-relaxed mb-6">
+                        This luxury apartment features modern finishes, 24/7 security, high-speed elevators, and a dedicated parking slot. Located in the heart of <span x-text="selectedApt?.location"></span>, perfect for families or high-yield investment.
+                    </p>
+
+                    <div class="grid grid-cols-2 gap-4 mb-8">
+                        <div class="bg-slate-50 p-4 rounded-2xl">
+                            <p class="text-xs text-slate-400">Amenities</p>
+                            <p class="text-sm font-semibold">Pool, Gym, Backup Power</p>
+                        </div>
+                        <div class="bg-slate-50 p-4 rounded-2xl">
+                            <p class="text-xs text-slate-400">Tenure</p>
+                            <p class="text-sm font-semibold">Condo / Leasehold</p>
+                        </div>
+                    </div>
+
+                    <a :href="'tel:+256700000000'" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-3 hover:bg-blue-700 transition shadow-lg shadow-blue-200">
+                        <i class="fa-solid fa-phone"></i> Call Agent Now
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Navigation Bar -->
+    <div class="md:hidden fixed bottom-6 left-4 right-4 z-50">
+        <div class="bg-slate-900/90 backdrop-blur-lg rounded-2xl flex justify-around items-center p-4 shadow-2xl">
+            <button class="text-white"><i class="fa-solid fa-house-chimney text-xl"></i></button>
+            <button class="text-slate-400"><i class="fa-solid fa-heart text-xl"></i></button>
+            <button @click="window.scrollTo({top: 0, behavior: 'smooth'})" class="bg-blue-600 text-white p-3 rounded-full -mt-12 border-4 border-slate-50 shadow-xl"><i class="fa-solid fa-magnifying-glass text-xl"></i></button>
+            <button class="text-slate-400"><i class="fa-solid fa-bell text-xl"></i></button>
+            <button class="text-slate-400"><i class="fa-solid fa-user text-xl"></i></button>
+        </div>
+    </div>
+
+    <script>
+        function apartmentApp() {
+            return {
+                filter: {
+                    location: '',
+                    bedrooms: '',
+                    maxPrice: ''
+                },
+                selectedApt: null,
+                apartments: [
+                    { id: 1, title: 'Pearl Residences Kololo', location: 'Kololo', price: 850000000, bedrooms: 3, bathrooms: 3, size: '2,400', status: 'NEW', image: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&q=80&w=600' },
+                    { id: 2, title: 'Skyline Studios Ntinda', location: 'Ntinda', price: 180000000, bedrooms: 1, bathrooms: 1, size: '650', status: 'FOR SALE', image: 'https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&q=80&w=600' },
+                    { id: 3, title: 'Hilltop Manor Muyenga', location: 'Muyenga', price: 420000000, bedrooms: 2, bathrooms: 2, size: '1,200', status: 'MODERN', image: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&q=80&w=600' },
+                    { id: 4, title: 'Nakasero Heights', location: 'Nakasero', price: 1200000000, bedrooms: 4, bathrooms: 4, size: '3,800', status: 'LUXURY', image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&q=80&w=600' },
+                    { id: 5, title: 'Naguru View Apartments', location: 'Naguru', price: 550000000, bedrooms: 2, bathrooms: 2, size: '1,500', status: 'HOT DEAL', image: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&q=80&w=600' },
+                    { id: 6, title: 'Cozy Living Kira', location: 'Kira', price: 150000000, bedrooms: 1, bathrooms: 1, size: '700', status: 'AFFORDABLE', image: 'https://images.unsplash.com/photo-1484154218962-a197022b5858?auto=format&fit=crop&q=80&w=600' }
+                ],
+                get filteredApartments() {
+                    return this.apartments.filter(apt => {
+                        return (this.filter.location === '' || apt.location === this.filter.location) &&
+                               (this.filter.bedrooms === '' || apt.bedrooms >= parseInt(this.filter.bedrooms)) &&
+                               (this.filter.maxPrice === '' || apt.price <= parseInt(this.filter.maxPrice));
+                    });
+                },
+                formatCurrency(val) {
+                    return 'UGX ' + new Intl.NumberFormat('en-UG').format(val);
+                },
+                resetFilters() {
+                    this.filter = { location: '', bedrooms: '', maxPrice: '' };
+                },
+                openDetails(apt) {
+                    this.selectedApt = apt;
+                }
+            }
+        }
+
+        // Service Worker Script (Inline)
+        const swCode = `
+            self.addEventListener('install', e => {
+                e.waitUntil(caches.open('v1').then(cache => cache.addAll(['./'])));
+            });
+            self.addEventListener('fetch', e => {
+                e.respondWith(caches.match(e.request).then(res => res || fetch(e.request)));
+            });
+        `;
+        const blob = new Blob([swCode], {type: 'application/javascript'});
+        const swUrl = URL.createObjectURL(blob);
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register(swUrl).catch(err => console.log("SW Reg fail", err));
+            });
+        }
+    </script>
+</body>
+</html>
